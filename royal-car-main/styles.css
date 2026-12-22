@@ -8111,7 +8111,7 @@ body.reduced-motion .royal-mask-video {
   align-items: center;
   justify-content: flex-start;
   gap: 8px;
-  max-width: min(620px, calc(100vw - 400px));
+  max-width: min(760px, calc(100vw - 410px));
 }
 
 .sr3d-return-bar[hidden] {
@@ -8133,12 +8133,56 @@ body.reduced-motion .royal-mask-video {
 }
 
 .sr3d-cabin-views {
-  display: inline-flex;
+  display: flex;
+  flex-wrap: wrap;
   gap: 4px;
-  padding: 3px;
-  border-radius: 999px;
+  padding: 4px 6px;
+  border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.18);
   background: rgba(10, 10, 13, 0.92);
+}
+
+.sr3d-swatch-hero {
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  border-radius: 8px;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.sr3d-swatch-sample {
+  height: 108px;
+  border-radius: 6px;
+  background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.16), transparent 62%), var(--swatch-hex, #1a1b1f);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  padding: 10px 12px;
+}
+
+.sr3d-swatch-grain {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 6px 6px;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.sr3d-swatch-code {
+  position: relative;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: #fff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
+.sr3d-swatch-caption {
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  color: #cbd5e1;
+  line-height: 1.4;
 }
 
 .sr3d-cv-btn {
@@ -8513,9 +8557,11 @@ body.reduced-motion .royal-mask-video {
   #section-dismantle .sr3d-canvas-wrap {
     position: relative;
     inset: auto;
-    height: 56vh;
-    min-height: 340px;
-    max-height: 480px;
+    width: 100%;
+    height: 52vh;
+    min-height: 300px;
+    max-height: 460px;
+    overflow: hidden;
   }
 
   #section-dismantle .sr3d-top-controls {

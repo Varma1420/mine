@@ -1,38 +1,38 @@
 /**
- * RACEX — Interactive 3D Car Showroom & Configurator (Inside #section-dismantle)
- * Performance-tuned Three.js + GSAP ScrollTrigger + Blender-modeled Cabin GLB.
+ * RACEX — Interactive 3D Car Showroom & Configurator (#section-dismantle)
+ * Performance-tuned Three.js + Draco GLB + GSAP ScrollTrigger.
  *
  * Assets:
  *   - Exterior Vehicle : assets/models/hunterz-car.opt.glb (fallback hunterz-car.glb)
- *   - Realistic Cabin  : assets/models/racex-cabin.glb (sculpted seats, dashboard,
- *                        steering wheel, cluster, infotainment, centre console,
- *                        gear selector, door panels/handles/armrests, AC vents,
- *                        carpet, seat belts, headrests, Alcantara headliner, speakers, cams)
+ *   - 3D Cabin Model   : assets/models/racex-cabin-3d.glb (Draco GLB; base 2023 Audi Q3
+ *                        interior geometry by Ddiaz Design under CC-BY-NC-SA-4.0 +
+ *                        RACEX 3D aftermarket accessory mounts)
  */
 
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 (function () {
   "use strict";
 
-  const EXTERIOR_URL = "assets/models/hunterz-car.opt.glb?v=20261222c";
-  const EXTERIOR_FALLBACK_URL = "assets/models/hunterz-car.glb";
-  const CABIN_URL = "assets/models/racex-cabin.glb?v=20261222c";
+  const EXTERIOR_URL = "assets/models/hunterz-car.opt.glb?v=20261222j";
+  const CABIN_URL = "assets/models/racex-cabin-3d.glb?v=20261222j";
+  const DRACO_DECODER_PATH = "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/";
   const CONFIG_STORAGE_KEY = "racex_3d_showroom_config_v1";
 
   // ---------------------------------------------------------------------------
   // 1. Hotspots & Customisation Options
   // ---------------------------------------------------------------------------
   const SEAT_COLORS = [
-    { id: "black", label: "Obsidian Black", hex: "#141518", preview: "assets/images/products/interior-nappa-seat-covers.jpg" },
-    { id: "wine-red", label: "Wine Red", hex: "#5c111e", preview: "assets/images/seat-covers/seat-black-red.jpg" },
-    { id: "tan", label: "Saddle Tan", hex: "#8c522b", preview: "assets/images/seat-covers/seat-tan-diamond.jpg" },
-    { id: "beige", label: "Champagne Beige", hex: "#cbb796", preview: "assets/images/seat-covers/seat-beige-luxury.jpg" },
-    { id: "grey", label: "Graphite Grey", hex: "#4a4f57", preview: "assets/images/seat-covers/seat-dual-tone.jpg" },
-    { id: "navy", label: "Royal Navy", hex: "#162640", preview: "assets/images/seat-covers/seat-dual-tone.jpg" }
+    { id: "black", label: "Obsidian Black", hex: "#17181c", preview: "assets/images/products/interior-nappa-seat-covers.jpg", photoNote: "Live 3D seat upholstery updated · Studio Nappa reference" },
+    { id: "wine-red", label: "Wine Red", hex: "#681322", preview: "assets/images/seat-covers/seat-black-red.jpg", photoNote: "Live 3D seat upholstery updated to Wine Red" },
+    { id: "tan", label: "Saddle Tan", hex: "#94562e", preview: "assets/images/seat-covers/seat-tan-diamond.jpg", photoNote: "Live 3D seat upholstery updated · Saddle Tan reference" },
+    { id: "beige", label: "Champagne Beige", hex: "#cdb998", preview: "assets/images/seat-covers/seat-beige-luxury.jpg", photoNote: "Live 3D seat upholstery updated · Champagne Beige reference" },
+    { id: "grey", label: "Graphite Grey", hex: "#50555e", preview: "assets/images/seat-covers/seat-dual-tone.jpg", photoNote: "Live 3D seat upholstery updated · Graphite Grey reference" },
+    { id: "navy", label: "Royal Navy", hex: "#1b2d4c", preview: null, photoNote: "Live 3D seat upholstery updated to Royal Navy" }
   ];
 
   const SEAT_MATERIALS = [
@@ -88,11 +88,11 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
       customType: "windows",
       options: {
         shades: [
-          { id: "oem-clear", label: "Factory Clear (No Film)", opacity: 0.22, tint: "#101820", vlt: "85% VLT" },
-          { id: "rxc-80", label: "RXC 80 Ceramic (5-Yr)", opacity: 0.40, tint: "#0d1a22", vlt: "76% VLT · 89% IRR" },
-          { id: "rxg-70", label: "RXG 70 Performance (3-Yr)", opacity: 0.52, tint: "#0a1117", vlt: "70% VLT · 54% IRR" },
-          { id: "rxc-50", label: "RXC 50 Dark Ceramic (5-Yr)", opacity: 0.70, tint: "#06080b", vlt: "50% VLT · 89% IRR" },
-          { id: "rxg-50", label: "RXG 50 Charcoal (3-Yr)", opacity: 0.72, tint: "#08090c", vlt: "51% VLT · 50% TSER" }
+          { id: "oem-clear", label: "Factory Clear (No Film)", opacity: 0.14, tint: "#101820", vlt: "85% VLT" },
+          { id: "rxc-80", label: "RXC 80 Ceramic (5-Yr)", opacity: 0.22, tint: "#0d1a22", vlt: "76% VLT · 89% IRR" },
+          { id: "rxg-70", label: "RXG 70 Performance (3-Yr)", opacity: 0.34, tint: "#0a1117", vlt: "70% VLT · 54% IRR" },
+          { id: "rxc-50", label: "RXC 50 Dark Ceramic (5-Yr)", opacity: 0.56, tint: "#06080b", vlt: "50% VLT · 89% IRR" },
+          { id: "rxg-50", label: "RXG 50 Charcoal (3-Yr)", opacity: 0.62, tint: "#08090c", vlt: "51% VLT · 50% TSER" }
         ]
       }
     },
@@ -103,17 +103,17 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
       shortName: "Infotainment",
       zone: "interior",
       assetSource: "CABIN_GLB",
-      assetNote: "Sculpted cockpit widescreen display",
-      anchor: new THREE.Vector3(0.0, 0.885, 0.47),
-      camPos: new THREE.Vector3(0.14, 1.08, -0.56),
-      camTarget: new THREE.Vector3(-0.02, 0.84, 0.48),
+      assetNote: "3D cabin dashboard touchscreen mesh",
+      anchor: new THREE.Vector3(0.0, 1.00, 0.63),
+      camPos: new THREE.Vector3(0.06, 1.12, -0.14),
+      camTarget: new THREE.Vector3(0.0, 1.00, 0.63),
       categories: ["Android Systems", "Android Frames"],
       keywords: ["android", "carplay", "fascia", "frame"],
       customType: "infotainment",
       options: {
         sizes: [
           { id: "9in", label: '9" QLED OEM Flush', scaleX: 1.0, scaleY: 1.0 },
-          { id: "10in", label: '10.1" Floating Cinema', scaleX: 1.14, scaleY: 1.10 }
+          { id: "10in", label: '10.1" Floating Cinema', scaleX: 1.10, scaleY: 1.08 }
         ],
         uiModes: [
           { id: "carplay", label: "Wireless CarPlay + Maps" },
@@ -129,10 +129,10 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
       shortName: "Digital Cluster",
       zone: "interior",
       assetSource: "CABIN_GLB",
-      assetNote: "Driver cockpit instrument binnacle (price on enquiry)",
-      anchor: new THREE.Vector3(-0.36, 0.835, 0.495),
-      camPos: new THREE.Vector3(-0.26, 0.96, -0.34),
-      camTarget: new THREE.Vector3(-0.36, 0.83, 0.50),
+      assetNote: "3D cockpit digital gauge cluster behind steering wheel (price on enquiry)",
+      anchor: new THREE.Vector3(-0.37, 1.02, 0.68),
+      camPos: new THREE.Vector3(-0.28, 1.10, -0.02),
+      camTarget: new THREE.Vector3(-0.37, 1.02, 0.68),
       categories: [],
       keywords: ["digital cluster", "instrument cluster", "cockpit", "speedometer"],
       customType: "cluster",
@@ -152,10 +152,10 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
       shortName: "Rear Mirror",
       zone: "interior",
       assetSource: "CABIN_GLB",
-      assetNote: "Windshield frameless smart mirror (price on enquiry)",
-      anchor: new THREE.Vector3(0.0, 1.155, 0.32),
-      camPos: new THREE.Vector3(0.14, 1.04, -0.58),
-      camTarget: new THREE.Vector3(0.0, 1.12, 0.34),
+      assetNote: "3D windshield frameless rear-view mirror (price on enquiry)",
+      anchor: new THREE.Vector3(0.0, 1.385, 0.39),
+      camPos: new THREE.Vector3(0.14, 1.24, -0.36),
+      camTarget: new THREE.Vector3(0.0, 1.385, 0.39),
       categories: [],
       keywords: ["rear-view mirror", "rear view mirror", "digital mirror", "smart mirror"],
       customType: "mirror",
@@ -175,10 +175,10 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
       shortName: "Tweeters",
       zone: "interior",
       assetSource: "CABIN_GLB",
-      assetNote: "A-pillar tweeter pods mapped to RACEX audio",
-      anchor: new THREE.Vector3(-0.64, 0.945, 0.45),
-      camPos: new THREE.Vector3(0.12, 1.04, -0.54),
-      camTarget: new THREE.Vector3(-0.54, 0.90, 0.44),
+      assetNote: "3D A-pillar corner tweeter pods",
+      anchor: new THREE.Vector3(-0.72, 1.02, 0.525),
+      camPos: new THREE.Vector3(0.10, 1.14, -0.18),
+      camTarget: new THREE.Vector3(-0.68, 1.00, 0.52),
       categories: ["Car Speakers"],
       keywords: ["tweeter", "3-way", "62c", "60c", "speaker"],
       customType: "audio",
@@ -198,10 +198,10 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
       shortName: "Midrange",
       zone: "interior",
       assetSource: "CABIN_GLB",
-      assetNote: "Upper door 3\" midrange drivers",
-      anchor: new THREE.Vector3(-0.68, 0.72, 0.36),
-      camPos: new THREE.Vector3(0.20, 0.98, -0.48),
-      camTarget: new THREE.Vector3(-0.64, 0.72, 0.32),
+      assetNote: "3D upper door midrange acoustic panel",
+      anchor: new THREE.Vector3(-0.74, 0.85, 0.36),
+      camPos: new THREE.Vector3(0.16, 1.06, -0.20),
+      camTarget: new THREE.Vector3(-0.73, 0.84, 0.36),
       categories: ["Car Speakers"],
       keywords: ["3-way", "midrange", "speaker", "audison"],
       customType: "audio",
@@ -221,10 +221,10 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
       shortName: "Woofers",
       zone: "interior",
       assetSource: "CABIN_GLB",
-      assetNote: "Lower door 6.5\" woofer assemblies",
-      anchor: new THREE.Vector3(-0.69, 0.42, 0.30),
-      camPos: new THREE.Vector3(0.22, 0.90, -0.44),
-      camTarget: new THREE.Vector3(-0.64, 0.46, 0.28),
+      assetNote: "3D lower door 6.5\" speaker meshes",
+      anchor: new THREE.Vector3(-0.713, 0.555, 0.638),
+      camPos: new THREE.Vector3(0.16, 0.96, -0.12),
+      camTarget: new THREE.Vector3(-0.70, 0.56, 0.62),
       categories: ["Car Speakers"],
       keywords: ["woofer", "3-way", "62c", "60c", "speaker"],
       customType: "audio",
@@ -244,10 +244,10 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
       shortName: "3-Way Crossover",
       zone: "interior",
       assetSource: "CABIN_GLB",
-      assetNote: "Console tunnel display bay for RACEX 12dB crossover",
-      anchor: new THREE.Vector3(0.18, 0.39, 0.14),
-      camPos: new THREE.Vector3(0.44, 0.96, -0.48),
-      camTarget: new THREE.Vector3(0.12, 0.44, 0.14),
+      assetNote: "3D console tunnel passive crossover bay",
+      anchor: new THREE.Vector3(0.145, 0.55, 0.58),
+      camPos: new THREE.Vector3(0.42, 1.04, 0.16),
+      camTarget: new THREE.Vector3(0.12, 0.56, 0.56),
       categories: ["Car Speakers"],
       keywords: ["3-way", "crossover", "62c"],
       customType: "crossover",
@@ -268,10 +268,10 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
       shortName: "Front Dash Cam",
       zone: "interior",
       assetSource: "CABIN_GLB",
-      assetNote: "Windshield dashcam mount (price on enquiry)",
-      anchor: new THREE.Vector3(0.10, 1.155, 0.41),
-      camPos: new THREE.Vector3(0.18, 1.06, -0.56),
-      camTarget: new THREE.Vector3(0.08, 1.14, 0.42),
+      assetNote: "3D windshield dashcam beside mirror (price on enquiry)",
+      anchor: new THREE.Vector3(0.125, 1.37, 0.46),
+      camPos: new THREE.Vector3(0.20, 1.22, -0.28),
+      camTarget: new THREE.Vector3(0.12, 1.37, 0.46),
       categories: [],
       keywords: ["dashcam", "dash cam", "70mai", "front camera"],
       customType: "camera",
@@ -292,10 +292,10 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
       shortName: "Compact Cam",
       zone: "interior",
       assetSource: "CABIN_GLB",
-      assetNote: "Rear-glass compact camera (price on enquiry)",
-      anchor: new THREE.Vector3(0.0, 1.14, -1.16),
-      camPos: new THREE.Vector3(0.26, 1.12, 0.18),
-      camTarget: new THREE.Vector3(0.0, 0.98, -1.08),
+      assetNote: "3D rear windshield header camera (price on enquiry)",
+      anchor: new THREE.Vector3(0.0, 1.40, -1.49),
+      camPos: new THREE.Vector3(0.22, 1.22, -0.25),
+      camTarget: new THREE.Vector3(0.0, 1.36, -1.45),
       categories: [],
       keywords: ["compact camera", "rear camera", "dashcam", "a400"],
       customType: "camera",
@@ -316,10 +316,10 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
       shortName: "Seat Covers",
       zone: "interior",
       assetSource: "CABIN_GLB",
-      assetNote: "Ergonomic sport bucket seats & rear bench with live PBR upholstery",
-      anchor: new THREE.Vector3(-0.39, 0.68, 0.02),
-      camPos: new THREE.Vector3(0.0, 1.08, 0.50),
-      camTarget: new THREE.Vector3(0.0, 0.64, -0.18),
+      assetNote: "Sculpted 3D perforated leather front & rear seats + contrast stitching",
+      anchor: new THREE.Vector3(-0.36, 0.88, 0.04),
+      camPos: new THREE.Vector3(0.34, 1.20, -0.62),
+      camTarget: new THREE.Vector3(-0.18, 0.82, 0.08),
       categories: ["Headrests & Cushions"],
       keywords: ["seat cover", "nappa", "seat", "headrest", "cushion"],
       customType: "seats",
@@ -331,169 +331,46 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
     }
   ];
 
-  // 7 Interior Camera Views for Complete Cabin Exploration
+  // ---------------------------------------------------------------------------
+  // 2. Interior 3D Camera Presets Inside Genuine RHD Cabin GLB
+  // ---------------------------------------------------------------------------
   const CABIN_VIEWS = {
     cockpit: {
-      camPos: new THREE.Vector3(0.0, 0.98, -0.34),
-      camTarget: new THREE.Vector3(-0.08, 0.78, 0.45)
+      label: "Complete Cockpit",
+      camPos: new THREE.Vector3(0.0, 1.18, -0.46),
+      camTarget: new THREE.Vector3(-0.04, 0.96, 0.55)
     },
     "driver-seat": {
-      camPos: new THREE.Vector3(0.18, 1.04, 0.36),
-      camTarget: new THREE.Vector3(-0.36, 0.62, -0.06)
+      label: "Driver Seat",
+      camPos: new THREE.Vector3(0.24, 1.18, -0.52),
+      camTarget: new THREE.Vector3(-0.37, 0.92, 0.16)
     },
     passenger: {
-      camPos: new THREE.Vector3(-0.22, 1.04, -0.44),
-      camTarget: new THREE.Vector3(0.36, 0.68, 0.22)
+      label: "Passenger Seat",
+      camPos: new THREE.Vector3(-0.24, 1.18, -0.52),
+      camTarget: new THREE.Vector3(0.37, 0.88, 0.14)
     },
     "rear-seats": {
-      camPos: new THREE.Vector3(0.0, 1.06, 0.10),
-      camTarget: new THREE.Vector3(0.0, 0.66, -0.82)
+      label: "Rear Seats",
+      camPos: new THREE.Vector3(0.0, 1.22, 0.18),
+      camTarget: new THREE.Vector3(0.0, 0.92, -1.00)
     },
     dashboard: {
-      camPos: new THREE.Vector3(0.08, 0.95, -0.32),
-      camTarget: new THREE.Vector3(-0.14, 0.80, 0.50)
+      label: "Dashboard",
+      camPos: new THREE.Vector3(0.0, 1.12, -0.18),
+      camTarget: new THREE.Vector3(-0.08, 0.99, 0.62)
     },
     console: {
-      camPos: new THREE.Vector3(0.28, 0.96, -0.34),
-      camTarget: new THREE.Vector3(0.0, 0.54, 0.14)
+      label: "Centre Console",
+      camPos: new THREE.Vector3(0.40, 1.08, 0.14),
+      camTarget: new THREE.Vector3(0.05, 0.64, 0.50)
     },
     "door-panel": {
-      camPos: new THREE.Vector3(0.22, 0.92, -0.36),
-      camTarget: new THREE.Vector3(-0.68, 0.62, 0.22)
+      label: "Door Panel",
+      camPos: new THREE.Vector3(0.18, 1.04, -0.22),
+      camTarget: new THREE.Vector3(-0.72, 0.82, 0.46)
     }
   };
-  const DASHBOARD_FOCUS = CABIN_VIEWS.dashboard;
-
-  // ---------------------------------------------------------------------------
-  // 2. Canvas Textures for Infotainment, Digital Cluster & Mirror
-  // ---------------------------------------------------------------------------
-  function createScreenTexture(drawFn) {
-    const canvas = document.createElement("canvas");
-    canvas.width = 512;
-    canvas.height = 256;
-    const ctx = canvas.getContext("2d");
-    drawFn(ctx, canvas.width, canvas.height);
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.flipY = false; // Matches glTF UV convention (0,0 top-left)
-    tex.needsUpdate = true;
-    return { canvas, ctx, tex };
-  }
-
-  function paintInfotainment(ctx, w, h, modeId, modelTitle) {
-    ctx.fillStyle = "#08090c";
-    ctx.fillRect(0, 0, w, h);
-    const grad = ctx.createLinearGradient(0, 0, w, h);
-    grad.addColorStop(0, "rgba(212,175,55,0.22)");
-    grad.addColorStop(0.5, "rgba(18,22,30,0.95)");
-    grad.addColorStop(1, "rgba(225,29,72,0.18)");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
-
-    ctx.strokeStyle = "#d4af37";
-    ctx.lineWidth = 3;
-    ctx.strokeRect(8, 8, w - 16, h - 16);
-
-    ctx.fillStyle = "#ffd700";
-    ctx.font = "bold 20px monospace";
-    ctx.fillText("RACEX OS · " + (modelTitle || "X1 SERIES").slice(0, 22), 26, 42);
-
-    ctx.fillStyle = "#a8b0bc";
-    ctx.font = "14px sans-serif";
-    if (modeId === "audio-dsp") {
-      ctx.fillText("3-WAY DSP ACOUSTIC EQUALIZER · ACTIVE", 26, 70);
-      for (let i = 0; i < 12; i++) {
-        const bh = 40 + ((i * 29) % 90);
-        ctx.fillStyle = i % 3 === 0 ? "#e11d48" : "#d4af37";
-        ctx.fillRect(30 + i * 38, h - 38 - bh, 22, bh);
-      }
-    } else if (modeId === "camera-360") {
-      ctx.fillText("360° SURROUND & DASHCAM MONITOR", 26, 70);
-      ctx.strokeStyle = "rgba(255,215,0,0.5)";
-      ctx.strokeRect(30, 90, 200, 128);
-      ctx.strokeRect(260, 90, 222, 128);
-      ctx.fillStyle = "#ffd700";
-      ctx.fillText("FRONT + REAR HD", 295, 160);
-    } else {
-      ctx.fillText("WIRELESS CARPLAY · VIJAYAWADA NAV", 26, 70);
-      ctx.fillStyle = "rgba(212,175,55,0.16)";
-      ctx.fillRect(26, 92, 230, 130);
-      ctx.fillRect(274, 92, 212, 130);
-      ctx.strokeStyle = "#ffd700";
-      ctx.beginPath();
-      ctx.moveTo(48, 195);
-      ctx.quadraticCurveTo(120, 125, 228, 120);
-      ctx.stroke();
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "bold 18px sans-serif";
-      ctx.fillText("PRAKASAM RD · 1.2 KM", 290, 146);
-      ctx.fillStyle = "#d4af37";
-      ctx.font = "14px monospace";
-      ctx.fillText("NOW PLAYING: STUDIO DSP", 290, 182);
-    }
-  }
-
-  function paintCluster(ctx, w, h, themeId) {
-    ctx.fillStyle = "#060709";
-    ctx.fillRect(0, 0, w, h);
-    const accent = themeId === "track-red" ? "#e11d48" : "#d4af37";
-    const drawDial = (cx, cy, r, valText, unit) => {
-      ctx.strokeStyle = "rgba(255,255,255,0.16)";
-      ctx.lineWidth = 10;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, Math.PI * 0.75, Math.PI * 2.25);
-      ctx.stroke();
-
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = 10;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, Math.PI * 0.75, Math.PI * 1.78);
-      ctx.stroke();
-
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "bold 36px monospace";
-      ctx.textAlign = "center";
-      ctx.fillText(valText, cx, cy + 8);
-      ctx.fillStyle = accent;
-      ctx.font = "13px monospace";
-      ctx.fillText(unit, cx, cy + 32);
-    };
-    drawDial(118, 132, 82, "0", "KM/H");
-    drawDial(w - 118, 132, 82, "0.9", "x1000 RPM");
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#ffd700";
-    ctx.font = "bold 16px monospace";
-    ctx.fillText(themeId === "touring-map" ? "ROUTE ACTIVE" : "RACEX READY", w / 2, 118);
-    ctx.fillStyle = "#9aa3b2";
-    ctx.font = "13px monospace";
-    ctx.fillText("P · SHOWROOM", w / 2, 148);
-    ctx.textAlign = "left";
-  }
-
-  function paintMirror(ctx, w, h, modeId) {
-    ctx.fillStyle = modeId === "auto-dim" ? "#13171e" : "#0b1118";
-    ctx.fillRect(0, 0, w, h);
-    const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, "rgba(212,175,55,0.22)");
-    grad.addColorStop(1, "rgba(10,12,16,0.95)");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = "#d4af37";
-    ctx.lineWidth = 4;
-    ctx.strokeRect(6, 6, w - 12, h - 12);
-    ctx.fillStyle = "#ffd700";
-    ctx.font = "bold 20px monospace";
-    const label =
-      modeId === "auto-dim"
-        ? "ELECTROCHROMIC AUTO-DIM"
-        : modeId === "split-dual"
-          ? "SPLIT DUAL-CAM LIVE"
-          : "REAR HD STREAM · 60FPS";
-    ctx.fillText(label, 28, 110);
-    ctx.fillStyle = "#cbd5e1";
-    ctx.font = "15px monospace";
-    ctx.fillText("REC ● 1080P HDR · NIGHT VISION", 28, 152);
-  }
 
   // ---------------------------------------------------------------------------
   // 3. Helpers: Store Access & Escaping
@@ -549,7 +426,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
     const state = {
       viewMode: "exterior",
-      xrayBody: false,
+      interiorViewId: "cockpit",
       driving: false,
       autoOrbit: true,
       selectedHotspotId: null,
@@ -664,14 +541,11 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
         </div>
 
         <div class="sr3d-top-controls" role="toolbar" aria-label="Showroom camera and mode controls">
-          <button type="button" class="sr3d-ctrl-btn is-active" id="sr3d-btn-exterior" title="Exterior 360° View">
-            <span>EXTERIOR</span>
+          <button type="button" class="sr3d-ctrl-btn is-active" id="sr3d-btn-exterior" title="Exterior 360° 3D View">
+            <span>EXTERIOR 3D</span>
           </button>
-          <button type="button" class="sr3d-ctrl-btn" id="sr3d-btn-interior" title="Enter Cabin Interior">
+          <button type="button" class="sr3d-ctrl-btn" id="sr3d-btn-interior" title="Enter Genuine 3D Cabin Interior">
             <span>CABIN INTERIOR</span>
-          </button>
-          <button type="button" class="sr3d-ctrl-btn" id="sr3d-btn-xray" title="Toggle Transparent X-Ray Body">
-            <span>X-RAY BODY</span>
           </button>
           <button type="button" class="sr3d-ctrl-btn" id="sr3d-btn-drive" title="Spin Wheels (Driving Mode)">
             <span>DRIVE WHEELS</span>
@@ -707,14 +581,14 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
           <button type="button" class="sr3d-return-btn" id="sr3d-return-exterior">
             &larr; RETURN TO EXTERIOR
           </button>
-          <div class="sr3d-cabin-views" role="group" aria-label="Cabin camera angles">
+          <div class="sr3d-cabin-views" role="group" aria-label="3D interior camera views">
             <button type="button" class="sr3d-cv-btn is-active" data-cabin-view="cockpit">COCKPIT</button>
-            <button type="button" class="sr3d-cv-btn" data-cabin-view="driver-seat">DRIVER</button>
+            <button type="button" class="sr3d-cv-btn" data-cabin-view="driver-seat">DRIVER SEAT</button>
             <button type="button" class="sr3d-cv-btn" data-cabin-view="passenger">PASSENGER</button>
             <button type="button" class="sr3d-cv-btn" data-cabin-view="rear-seats">REAR SEATS</button>
-            <button type="button" class="sr3d-cv-btn" data-cabin-view="dashboard">DASH</button>
+            <button type="button" class="sr3d-cv-btn" data-cabin-view="dashboard">DASHBOARD</button>
             <button type="button" class="sr3d-cv-btn" data-cabin-view="console">CONSOLE</button>
-            <button type="button" class="sr3d-cv-btn" data-cabin-view="door-panel">DOOR</button>
+            <button type="button" class="sr3d-cv-btn" data-cabin-view="door-panel">DOOR PANEL</button>
             <button type="button" class="sr3d-cv-btn" id="sr3d-btn-cam-reset">RESET</button>
           </div>
         </div>
@@ -768,7 +642,6 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
     const btnExterior = document.getElementById("sr3d-btn-exterior");
     const btnInterior = document.getElementById("sr3d-btn-interior");
-    const btnXray = document.getElementById("sr3d-btn-xray");
     const btnDrive = document.getElementById("sr3d-btn-drive");
     const btnElevate = document.getElementById("sr3d-btn-elevate");
     const btnZoomIn = document.getElementById("sr3d-btn-zoom-in");
@@ -817,8 +690,63 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
     scene.environment = envTex;
     scene.environmentIntensity = 0.72;
 
-    const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.06, 55);
-    camera.position.set(4.1, 1.75, 4.35);
+    // Bounding-box responsive framing helper (preserves exact desktop framing, fits full car on mobile)
+    const exteriorBounds = {
+      size: new THREE.Vector3(2.11, 1.46, 5.10),
+      center: new THREE.Vector3(0, 0.74, 0),
+      ready: false
+    };
+
+    function getExteriorFraming() {
+      const w = canvasWrap.clientWidth || window.innerWidth || 1280;
+      const h = canvasWrap.clientHeight || window.innerHeight || 720;
+      const aspect = Math.max(0.4, w / Math.max(1, h));
+      const isNarrow = w < 768 || aspect < 1.15;
+
+      if (!isNarrow) {
+        return {
+          isNarrow: false,
+          fov: 40,
+          distance: 6.06,
+          maxDistance: 9.0,
+          target: new THREE.Vector3(0, 0.72, 0),
+          pos: new THREE.Vector3(4.1, 1.75, 4.35),
+          elevations: [1.05, 1.85, 2.95, 0.72]
+        };
+      }
+
+      const fov = aspect < 0.9 ? 48 : aspect < 1.08 ? 46 : 44;
+      const vFovRad = THREE.MathUtils.degToRad(fov);
+      const hFovRad = 2 * Math.atan(Math.tan(vFovRad / 2) * aspect);
+
+      // Fit full car length (plus margin) horizontally at any 360° orbit angle without bumper clipping
+      const fitWidth = Math.max(exteriorBounds.size.x, exteriorBounds.size.z) * 1.24;
+      const fitHeight = (exteriorBounds.size.y + 0.65) * 1.28;
+      const distH = (fitWidth * 0.5) / Math.max(0.18, Math.tan(hFovRad / 2));
+      const distV = (fitHeight * 0.5) / Math.max(0.18, Math.tan(vFovRad / 2));
+      // Also keep the gold circular platform nicely visible in frame on narrow portrait screens
+      const distPlatform = (6.86 * 0.48) / Math.max(0.18, Math.tan(hFovRad / 2));
+      const distance = Math.max(distH, distV, distPlatform * 0.92, 6.4);
+
+      const target = new THREE.Vector3(0, exteriorBounds.center.y, 0);
+      // Match classic 3/4 angle direction of desktop camera (4.1, 1.75, 4.35) scaled to responsive distance
+      const dir = new THREE.Vector3(4.1, 1.55 + distance * 0.14, 4.35).normalize();
+      const pos = target.clone().addScaledVector(dir, distance);
+
+      return {
+        isNarrow: true,
+        fov,
+        distance,
+        maxDistance: Math.max(10.5, distance * 1.45),
+        target,
+        pos,
+        elevations: [1.35, pos.y, Math.max(3.6, pos.y + 1.5), 0.95]
+      };
+    }
+
+    const initialFraming = getExteriorFraming();
+    const camera = new THREE.PerspectiveCamera(initialFraming.fov, 16 / 9, 0.06, 65);
+    camera.position.copy(initialFraming.pos);
 
     const controls = new OrbitControls(camera, canvas);
     controls.enableDamping = true;
@@ -829,10 +757,10 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
     // Plain wheel scrolls the page in exterior mode (no scroll trap); enabled inside cabin interior + Ctrl+Wheel + pinch
     controls.enableZoom = false;
     controls.minDistance = 0.30;
-    controls.maxDistance = 9.0;
+    controls.maxDistance = initialFraming.maxDistance;
     controls.minPolarAngle = 0.16;
     controls.maxPolarAngle = Math.PI * 0.49;
-    controls.target.set(0, 0.72, 0);
+    controls.target.copy(initialFraming.target);
     controls.touches = {
       ONE: THREE.TOUCH.ROTATE,
       TWO: THREE.TOUCH.DOLLY_ROTATE
@@ -841,13 +769,13 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
     // Damped Camera Target Ref (replaces GSAP camera tweens so OrbitControls never fights)
     const camAnim = {
       active: false,
-      pos: new THREE.Vector3(4.1, 1.75, 4.35),
-      target: new THREE.Vector3(0, 0.72, 0)
+      pos: initialFraming.pos.clone(),
+      target: initialFraming.target.clone()
     };
     const scrollCamState = {
       active: false,
-      pos: new THREE.Vector3(4.1, 1.75, 4.35),
-      target: new THREE.Vector3(0, 0.72, 0)
+      pos: initialFraming.pos.clone(),
+      target: initialFraming.target.clone()
     };
 
     // Showroom Lighting
@@ -875,9 +803,13 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
     redAccentRight.position.set(-2.4, 0.55, 0.4);
     scene.add(redAccentRight);
 
-    const interiorLight = new THREE.PointLight(0xf4f6fa, 0.0, 3.8, 1.4);
-    interiorLight.position.set(0, 1.15, -0.05);
+    const interiorLight = new THREE.PointLight(0xf6f8fc, 0.0, 4.2, 1.3);
+    interiorLight.position.set(0, 1.28, 0.28);
     scene.add(interiorLight);
+
+    const interiorRearLight = new THREE.PointLight(0xfff4e6, 0.0, 4.0, 1.35);
+    interiorRearLight.position.set(0, 1.30, -0.78);
+    scene.add(interiorRearLight);
 
     // Gold Circular Showroom Platform + Red Underglow Ring
     const platformGroup = new THREE.Group();
@@ -926,7 +858,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
     scene.add(studioFloor);
 
     // -------------------------------------------------------------------------
-    // 6. Car Root, Exterior GLB + Blender Cabin GLB Classification
+    // 6. Car Root, Exterior GLB + Genuine 3D Cabin GLB Classification
     // -------------------------------------------------------------------------
     const carRoot = new THREE.Group();
     scene.add(carRoot);
@@ -935,38 +867,56 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
     carRoot.add(glbGroup);
 
     const cabinGroup = new THREE.Group();
+    cabinGroup.visible = false;
     carRoot.add(cabinGroup);
 
-    const raycastTargets = [];
+    const exteriorRaycastTargets = [];
+    const exteriorInteriorTargets = [];
+    const cabinRaycastTargets = [];
     const hotspotMeshMap = new Map();
     const wheelNodes = [];
-    const exteriorBodyMeshes = [];
     const headlightMeshes = [];
+    const windowGlassMats = [];
+    const cabinRefs = {
+      seatMainMats: [],
+      seatStitchMats: [],
+      glassMats: [],
+      tweeterGoldMats: [],
+      crossoverGoldMats: []
+    };
+    const doorState = {
+      FL: { pivot: null, handleObj: null, open: false, current: 0, target: 0, maxAngle: 0.94 },
+      FR: { pivot: null, handleObj: null, open: false, current: 0, target: 0, maxAngle: -0.94 }
+    };
     let windowGlassMesh = null;
     let headlightBeamGroup = null;
     let headlightBeamMat = null;
 
-    // References into loaded racex-cabin.glb materials & meshes
-    const cabinRefs = {
-      seatMainMats: [],
-      seatInsertMats: [],
-      seatStitchMats: [],
-      tweeterTrimMats: [],
-      midrangeTrimMats: [],
-      wooferTrimMats: [],
-      infoScreenMesh: null,
-      infoGroupMeshes: [],
-      clusterScreenMesh: null,
-      mirrorScreenMesh: null,
-      infoScreenTex: null,
-      clusterTex: null,
-      mirrorTex: null
-    };
+    function toggleDoor(side) {
+      const ds = doorState[side];
+      if (!ds || !ds.pivot) return;
+      ds.open = !ds.open;
+      ds.target = ds.open ? ds.maxAngle : 0;
+      const pin = pinButtons.get("door-handle-" + side);
+      if (pin) {
+        pin.classList.toggle("is-selected", ds.open);
+        const tag = pin.querySelector(".sr3d-pin-tag");
+        if (tag) tag.textContent = ds.open ? "CLOSE DOOR" : "OPEN DOOR";
+        pin.setAttribute("aria-label", ds.open ? "Close front door" : "Open front door");
+      }
+      if (assetNoteText && state.viewMode === "exterior") {
+        assetNoteText.textContent = ds.open
+          ? "Door Open · Click anywhere inside the cabin to enter 3D CABIN INTERIOR (or click handle to close)"
+          : "360° Drag · Click door handle to open · Click inside cabin to enter 3D CABIN INTERIOR";
+      }
+      updateProjectedPins(true);
+    }
 
-    function registerHotspotMesh(mesh, hotspotId) {
+    function registerHotspotMesh(mesh, hotspotId, scope) {
       if (!mesh) return;
       mesh.userData.hotspotId = hotspotId;
-      raycastTargets.push(mesh);
+      if (scope === "interior") cabinRaycastTargets.push(mesh);
+      else exteriorRaycastTargets.push(mesh);
       if (!hotspotMeshMap.has(hotspotId)) hotspotMeshMap.set(hotspotId, []);
       hotspotMeshMap.get(hotspotId).push(mesh);
       if (mesh.material && !mesh.userData._origSaved) {
@@ -975,11 +925,6 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
         mesh.userData._origEmissiveIntensity = mesh.material.emissiveIntensity || 0;
       }
     }
-
-    // Prepare live CanvasTextures for cabin screens
-    cabinRefs.infoScreenTex = createScreenTexture((ctx, w, h) => paintInfotainment(ctx, w, h, "carplay", "RACEX X1 4+64"));
-    cabinRefs.clusterTex = createScreenTexture((ctx, w, h) => paintCluster(ctx, w, h, "sport-gold"));
-    cabinRefs.mirrorTex = createScreenTexture((ctx, w, h) => paintMirror(ctx, w, h, "rear-stream"));
 
     // Headlight visual beam cones (subtle volumetric accent)
     function buildHeadlightBeams() {
@@ -1003,75 +948,9 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
     buildHeadlightBeams();
 
     // -------------------------------------------------------------------------
-    // 7. Apply Live 3D Material Updates
+    // 7. Apply Live 3D Material Updates (Exterior + Genuine 3D Cabin Upholstery)
     // -------------------------------------------------------------------------
     function apply3DCustomisationUpdates() {
-      // Seats (Blender-modeled Seat_Driver, Seat_Passenger, Seat_Rear)
-      const seatSel = state.selections["seat-covers"] || {};
-      const colObj = SEAT_COLORS.find((c) => c.id === seatSel.colorId) || SEAT_COLORS[0];
-      const matObj = SEAT_MATERIALS.find((m) => m.id === seatSel.materialId) || SEAT_MATERIALS[0];
-      const stitchObj = SEAT_STITCHINGS.find((s) => s.id === seatSel.stitchingId) || SEAT_STITCHINGS[0];
-
-      cabinRefs.seatMainMats.forEach((mat) => {
-        mat.color.set(colObj.hex);
-        mat.roughness = matObj.roughness;
-        mat.metalness = 0.0;
-        mat.envMapIntensity = 0.36;
-        if ("clearcoat" in mat) mat.clearcoat = 0.0;
-        mat.needsUpdate = true;
-      });
-      cabinRefs.seatInsertMats.forEach((mat) => {
-        const darker = new THREE.Color(colObj.hex).multiplyScalar(0.76);
-        mat.color.copy(darker);
-        mat.roughness = Math.min(0.95, matObj.roughness + 0.14);
-        mat.metalness = 0.0;
-        mat.envMapIntensity = 0.28;
-        if ("clearcoat" in mat) mat.clearcoat = 0.0;
-        mat.needsUpdate = true;
-      });
-      cabinRefs.seatStitchMats.forEach((mat) => {
-        mat.color.set(stitchObj.hex || colObj.hex);
-        mat.needsUpdate = true;
-      });
-
-      // Infotainment size & live screen
-      const infoSel = state.selections["android-infotainment"] || {};
-      const sizeOpt =
-        HOTSPOTS.find((h) => h.id === "android-infotainment").options.sizes.find((s) => s.id === infoSel.sizeId) ||
-        HOTSPOTS.find((h) => h.id === "android-infotainment").options.sizes[0];
-      cabinRefs.infoGroupMeshes.forEach((m) => {
-        m.scale.set(sizeOpt.scaleX, sizeOpt.scaleY, 1);
-      });
-      if (cabinRefs.infoScreenTex) {
-        const { ctx, canvas: c, tex } = cabinRefs.infoScreenTex;
-        paintInfotainment(ctx, c.width, c.height, infoSel.uiModeId, infoSel.variant);
-        tex.needsUpdate = true;
-      }
-
-      // Digital cluster
-      const clusSel = state.selections["digital-cluster"] || {};
-      if (cabinRefs.clusterTex) {
-        const { ctx, canvas: c, tex } = cabinRefs.clusterTex;
-        paintCluster(ctx, c.width, c.height, clusSel.themeId);
-        tex.needsUpdate = true;
-      }
-
-      // Digital mirror
-      const mirSel = state.selections["digital-mirror"] || {};
-      if (cabinRefs.mirrorTex) {
-        const { ctx, canvas: c, tex } = cabinRefs.mirrorTex;
-        paintMirror(ctx, c.width, c.height, mirSel.modeId);
-        tex.needsUpdate = true;
-      }
-
-      // Audio speaker trims
-      const twSel = state.selections["silk-dome-tweeters"] || {};
-      cabinRefs.tweeterTrimMats.forEach((m) => m.color.set(twSel.finishId === "gunmetal" ? "#4a4e58" : "#d4af37"));
-      const midSel = state.selections["midrange-speakers"] || {};
-      cabinRefs.midrangeTrimMats.forEach((m) => m.color.set(midSel.finishId === "stealth-black" ? "#20232a" : "#d4af37"));
-      const wfSel = state.selections["woofers"] || {};
-      cabinRefs.wooferTrimMats.forEach((m) => m.color.set(wfSel.finishId === "carbon-red" ? "#e11d48" : "#d4af37"));
-
       // Headlights live color temperature
       const hlSel = state.selections["led-headlights"] || {};
       const hlOpt =
@@ -1087,30 +966,99 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
         m.material.emissiveIntensity = hlOpt.intensity;
       });
 
-      // Car Windows live Ceramic Film VLT tint (single-pass physical glass — no slow transmission pass!)
+      // Car Windows live Ceramic Film VLT tint (Exterior glazing + Interior cabin windows)
       const winSel = state.selections["car-windows"] || {};
       const winOpt =
         HOTSPOTS.find((h) => h.id === "car-windows").options.shades.find((s) => s.id === winSel.shadeId) ||
         HOTSPOTS.find((h) => h.id === "car-windows").options.shades[1];
-      if (windowGlassMesh && windowGlassMesh.material) {
-        const mat = windowGlassMesh.material;
+      const allGlassMats = [];
+      if (windowGlassMesh && windowGlassMesh.material) allGlassMats.push(windowGlassMesh.material);
+      windowGlassMats.forEach((gm) => {
+        if (!allGlassMats.includes(gm)) allGlassMats.push(gm);
+      });
+      cabinRefs.glassMats.forEach((gm) => allGlassMats.push(gm));
+      allGlassMats.forEach((mat) => {
         mat.transparent = true;
         if ("transmission" in mat) mat.transmission = 0;
-        mat.opacity = state.xrayBody ? 0.10 : Math.max(0.24, winOpt.opacity);
+        mat.opacity = Math.max(0.14, winOpt.opacity);
+        mat.depthWrite = false;
         mat.color.set(winOpt.tint);
         mat.roughness = 0.06;
         mat.metalness = 0.15;
         if ("clearcoat" in mat) mat.clearcoat = 1.0;
-        mat.envMapIntensity = 1.6;
+        mat.envMapIntensity = 1.5;
         mat.needsUpdate = true;
-      }
+      });
+
+      // Seat Covers live 3D upholstery colour, material roughness & contrast stitching
+      const seatSel = state.selections["seat-covers"] || {};
+      const colObj = SEAT_COLORS.find((c) => c.id === seatSel.colorId) || SEAT_COLORS[0];
+      const matObj = SEAT_MATERIALS.find((m) => m.id === seatSel.materialId) || SEAT_MATERIALS[0];
+      const stitchObj = SEAT_STITCHINGS.find((s) => s.id === seatSel.stitchingId) || SEAT_STITCHINGS[0];
+
+      cabinRefs.seatMainMats.forEach((mat) => {
+        mat.color.set(colObj.hex);
+        mat.roughness = matObj.roughness;
+        mat.metalness = 0.0;
+        mat.envMapIntensity = 0.55;
+        mat.needsUpdate = true;
+      });
+      cabinRefs.seatStitchMats.forEach((mat) => {
+        mat.color.set(stitchObj.hex || colObj.hex);
+        mat.needsUpdate = true;
+      });
+
+      // Audio Tweeter trim finish live update on 3D pods
+      const twSel = state.selections["silk-dome-tweeters"] || {};
+      cabinRefs.tweeterGoldMats.forEach((m) => {
+        m.color.set(twSel.finishId === "gunmetal" ? "#545966" : "#d4af37");
+        m.needsUpdate = true;
+      });
     }
 
     // -------------------------------------------------------------------------
-    // 8. GLB Lazy Loader (Optimized Exterior + Blender Cabin GLB)
+    // 8. GLTF + Draco Lazy Loader (Exterior + Complete 3D Cabin GLB)
     // -------------------------------------------------------------------------
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath(DRACO_DECODER_PATH);
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.setDRACOLoader(dracoLoader);
+
     let modelsLoaded = false;
     let modelsLoading = false;
+    let cabinLoaded = false;
+    let cabinLoading = false;
+    const cabinReadyQueue = [];
+
+    // Parts from the cabin GLB that belong to its outer shell / tall headliner / boot / wider door frames
+    // so only seats, dashboard, steering wheel, console & interior speakers render inside exterior car body.
+    const CABIN_EXT_SHELL_RE = /Boot_|boot_|Carpaint|CarPaint|_Ext\b|Ext_|Windshild|Winshield|Roof_glass|Roof_cover|Roof_Control|Roof_rear|Roof_contrl|Boot_net|Int_Beige|Hl_Cover|AO_Rubber|AO_Chassis|AO_Carpet_Int|AO_PlasticR_Ex|AO_Plastic_Int|AO_Chorne_Int|AO_Metal_Door|Primeam_|Door_INT|Dooricon|polySurface5788|polySurface5790|polySurface5791|polySurface5792|polySurface2889|polySurface2899|polySurface2908|polySurface2912|polySurface2997|polySurface2999|polySurface3001|polySurface3004|polySurface3010|polySurface3011|polySurface3021|polySurface3027|polySurface3048|polySurface3049|polySurface3095|polySurface3097|polySurface3102|polySurface3103|polySurface3104|polySurface3172|polySurface3173|polySurface3175|polySurface5626|polySurface5627|polySurface5628|polySurface5630|polySurface5632|polySurface5634|polySurface5636|polySurface5638|polySurface5639|polySurface5642|polySurface5643|polySurface5645|Texture_Mesh_215|Interior1_4|Interior1_14|Interior23|Interior36|Interior61|Interior63|Interior66|Interior70|Interior86|Interior28|Interior_Icon|interior_Mesh_193|RACEX_Compact_Cam|RACEX_Front_Dash_Cam|RACEX_Digital_Mirror_Hitbox|Q3_Technology7|Q3_Technology14/;
+
+    function syncCabinPlacement() {
+      if (!cabinLoaded) {
+        cabinGroup.visible = false;
+        return;
+      }
+      const isInterior = state.viewMode === "interior";
+      cabinGroup.visible = true;
+      if (isInterior) {
+        cabinGroup.scale.set(1, 1, 1);
+        cabinGroup.position.set(0, 0, 0);
+        cabinGroup.traverse((m) => {
+          if (m.isMesh) m.visible = true;
+        });
+        interiorLight.intensity = 2.6;
+        interiorRearLight.intensity = 2.1;
+      } else {
+        cabinGroup.scale.set(0.88, 0.84, 0.88);
+        cabinGroup.position.set(0, 0.08, -0.14);
+        cabinGroup.traverse((m) => {
+          if (m.isMesh) m.visible = !m.userData.isCabinExtShell;
+        });
+        interiorLight.intensity = 2.8;
+        interiorRearLight.intensity = 2.2;
+      }
+    }
 
     function processCabinGLB(gltf) {
       const cabin = gltf.scene;
@@ -1118,112 +1066,106 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
         if (!obj.isMesh) return;
         const name = obj.name || "";
         const matName = (obj.material && obj.material.name) || "";
-
-        // Headliner is single-sided inward (FrontSide winding facing cabin interior)
-        if (name.startsWith("Headliner") && !name.includes("Trim") && obj.material) {
-          obj.material.side = THREE.FrontSide;
+        obj.userData.isCabinExtShell = CABIN_EXT_SHELL_RE.test(name + " " + matName);
+        if (!obj.userData.isCabinExtShell && !matName.startsWith("D_glass") && !name.includes("Windshild") && !name.includes("Roof_glass")) {
+          obj.userData.enterCabinOnClick = true;
+          exteriorInteriorTargets.push(obj);
         }
 
-        // Dampen excessive environment reflections on all interior surfaces (matte/satin OEM look)
         if (obj.material) {
-          obj.material.envMapIntensity = 0.38;
-          if ("clearcoat" in obj.material && !matName.startsWith("MAT_Piano_Black")) {
-            obj.material.clearcoat = 0.0;
-          }
-          if (matName.startsWith("MAT_Seat_Main")) {
-            obj.material = obj.material.clone();
-            obj.material.envMapIntensity = 0.36;
-            cabinRefs.seatMainMats.push(obj.material);
-          } else if (matName.startsWith("MAT_Seat_Insert")) {
-            obj.material = obj.material.clone();
-            obj.material.envMapIntensity = 0.28;
-            cabinRefs.seatInsertMats.push(obj.material);
-          } else if (matName.startsWith("MAT_Seat_Stitch")) {
-            obj.material = obj.material.clone();
-            cabinRefs.seatStitchMats.push(obj.material);
-          }
+          ["map", "normalMap", "roughnessMap", "metalnessMap"].forEach((k) => {
+            if (obj.material[k]) obj.material[k].anisotropy = 2;
+          });
         }
 
-        // Live screen CanvasTexture bindings (DoubleSide ensures crisp visibility from all angles)
-        if (name.startsWith("Android_Infotainment_Screen")) {
-          obj.material = new THREE.MeshStandardMaterial({
-            map: cabinRefs.infoScreenTex.tex,
-            emissive: new THREE.Color(0xffffff),
-            emissiveMap: cabinRefs.infoScreenTex.tex,
-            emissiveIntensity: 0.78,
-            roughness: 0.12,
-            side: THREE.DoubleSide
-          });
-          obj.userData.isScreen = true;
-          cabinRefs.infoScreenMesh = obj;
-        } else if (name.startsWith("Digital_Cluster_Screen")) {
-          obj.material = new THREE.MeshStandardMaterial({
-            map: cabinRefs.clusterTex.tex,
-            emissive: new THREE.Color(0xffffff),
-            emissiveMap: cabinRefs.clusterTex.tex,
-            emissiveIntensity: 0.82,
-            roughness: 0.14,
-            side: THREE.DoubleSide
-          });
-          obj.userData.isScreen = true;
-          cabinRefs.clusterScreenMesh = obj;
-        } else if (name.startsWith("Digital_Mirror_Screen")) {
-          obj.material = new THREE.MeshStandardMaterial({
-            map: cabinRefs.mirrorTex.tex,
-            emissive: new THREE.Color(0xffffff),
-            emissiveMap: cabinRefs.mirrorTex.tex,
-            emissiveIntensity: 0.72,
-            roughness: 0.10,
-            side: THREE.DoubleSide
-          });
-          obj.userData.isScreen = true;
-          cabinRefs.mirrorScreenMesh = obj;
+        // Seat upholstery & contrast stitching (clone mats so hover highlight/updates stay isolated)
+        if (matName.startsWith("AO_Leather_Seats") || name.includes("Seat_Soft_Leather")) {
+          obj.material = obj.material.clone();
+          cabinRefs.seatMainMats.push(obj.material);
+          registerHotspotMesh(obj, "seat-covers", "interior");
+          return;
+        }
+        if (matName.startsWith("Stich") || name.includes("Seat_Stich")) {
+          obj.material = obj.material.clone();
+          cabinRefs.seatStitchMats.push(obj.material);
+          registerHotspotMesh(obj, "seat-covers", "interior");
+          return;
+        }
+        if (name.includes("Seat_Plastic") || name.includes("Seat_Belt") || name.includes("Seat_Carpet") || name.includes("Seat_Chrome")) {
+          registerHotspotMesh(obj, "seat-covers", "interior");
+          return;
         }
 
-        // Hotspot bindings by Blender mesh name
-        if (name.startsWith("Seat_Driver") || name.startsWith("Seat_Passenger") || name.startsWith("Seat_Rear")) {
-          registerHotspotMesh(obj, "seat-covers");
-        } else if (name.startsWith("Android_Infotainment")) {
-          cabinRefs.infoGroupMeshes.push(obj);
-          registerHotspotMesh(obj, "android-infotainment");
-        } else if (name.startsWith("Digital_Cluster")) {
-          registerHotspotMesh(obj, "digital-cluster");
-        } else if (name.startsWith("Digital_Mirror")) {
-          registerHotspotMesh(obj, "digital-mirror");
-        } else if (name.startsWith("Speakers_Tweeters")) {
-          if (obj.material && matName.startsWith("MAT_Gold_Trim")) {
+        // Glass windows inside cabin (shared Ceramic Film tinting)
+        if (matName.startsWith("D_glass") || name.includes("Windshild") || name.includes("Roof_glass")) {
+          obj.material = obj.material.clone();
+          obj.material.side = THREE.DoubleSide;
+          cabinRefs.glassMats.push(obj.material);
+          registerHotspotMesh(obj, "car-windows", "interior");
+          return;
+        }
+
+        // RACEX split digital displays & custom accessory mounts
+        if (name.startsWith("RACEX_Infotainment_Screen")) {
+          obj.material = obj.material.clone();
+          registerHotspotMesh(obj, "android-infotainment", "interior");
+          return;
+        }
+        if (name.startsWith("RACEX_Digital_Cluster")) {
+          obj.material = obj.material.clone();
+          registerHotspotMesh(obj, "digital-cluster", "interior");
+          return;
+        }
+        if (name.startsWith("RACEX_Digital_Mirror_Hitbox")) {
+          obj.material = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.0, depthWrite: false });
+          registerHotspotMesh(obj, "digital-mirror", "interior");
+          return;
+        }
+        if (name.startsWith("RACEX_Tweeters")) {
+          if (name.includes("Gold") && obj.material) {
             obj.material = obj.material.clone();
-            cabinRefs.tweeterTrimMats.push(obj.material);
+            cabinRefs.tweeterGoldMats.push(obj.material);
           }
-          registerHotspotMesh(obj, "silk-dome-tweeters");
-        } else if (name.startsWith("Speakers_Midrange")) {
-          if (obj.material && matName.startsWith("MAT_Gold_Trim")) {
-            obj.material = obj.material.clone();
-            cabinRefs.midrangeTrimMats.push(obj.material);
-          }
-          registerHotspotMesh(obj, "midrange-speakers");
-        } else if (name.startsWith("Speakers_Woofers")) {
-          if (obj.material && matName.startsWith("MAT_Gold_Trim")) {
-            obj.material = obj.material.clone();
-            cabinRefs.wooferTrimMats.push(obj.material);
-          }
-          registerHotspotMesh(obj, "woofers");
-        } else if (name.startsWith("Crossover_3Way")) {
-          registerHotspotMesh(obj, "crossover-3way");
-        } else if (name.startsWith("Front_Dash_Cam")) {
-          registerHotspotMesh(obj, "front-dash-cam");
-        } else if (name.startsWith("Compact_Cam")) {
-          registerHotspotMesh(obj, "compact-cam");
-        } else if (
-          name.startsWith("Dashboard") ||
-          name.startsWith("AC_Vents") ||
-          name.startsWith("Steering_Wheel") ||
-          name.startsWith("Centre_Console") ||
-          name.startsWith("Gear_Selector")
+          registerHotspotMesh(obj, "silk-dome-tweeters", "interior");
+          return;
+        }
+        if (name.startsWith("RACEX_Crossover_3Way")) {
+          if (obj.material) obj.material = obj.material.clone();
+          registerHotspotMesh(obj, "crossover-3way", "interior");
+          return;
+        }
+        if (name.startsWith("RACEX_Front_Dash_Cam")) {
+          if (obj.material) obj.material = obj.material.clone();
+          registerHotspotMesh(obj, "front-dash-cam", "interior");
+          return;
+        }
+        if (name.startsWith("RACEX_Compact_Cam")) {
+          if (obj.material) obj.material = obj.material.clone();
+          registerHotspotMesh(obj, "compact-cam", "interior");
+          return;
+        }
+
+        // OEM door speaker grilles -> Woofers, Upper Door Panels -> Midrange Speakers
+        if (name.includes("Door_Seat_Speaker")) {
+          obj.material = obj.material.clone();
+          registerHotspotMesh(obj, "woofers", "interior");
+          return;
+        }
+        if (name.includes("Door_Brown_seat_metrial") || name.includes("Door_Soft_Black_Pattern")) {
+          obj.material = obj.material.clone();
+          registerHotspotMesh(obj, "midrange-speakers", "interior");
+          return;
+        }
+
+        // Selectable dashboard / console / steering focus when clicked directly
+        if (
+          name.includes("Dash_Board") ||
+          name.includes("Staring") ||
+          name.includes("Consol") ||
+          name.includes("Soft_leather")
         ) {
-          // Task 4: Make dashboard, steering wheel & console selectable in interior mode
-          obj.userData.cockpitSelect = true;
-          raycastTargets.push(obj);
+          obj.userData.cockpitSelect = name.includes("Consol") ? "crossover-3way" : "android-infotainment";
+          cabinRaycastTargets.push(obj);
         }
       });
 
@@ -1237,6 +1179,12 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
       const center = box.getCenter(new THREE.Vector3());
       model.position.set(-center.x, -box.min.y + 0.01, -center.z);
       model.updateMatrixWorld(true);
+
+      // Record exact centered vehicle bounding box for responsive mobile camera framing
+      const centeredBox = new THREE.Box3().setFromObject(model);
+      centeredBox.getSize(exteriorBounds.size);
+      centeredBox.getCenter(exteriorBounds.center);
+      exteriorBounds.ready = true;
 
       const seenWheels = new Set();
       model.traverse((obj) => {
@@ -1257,9 +1205,25 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
           wheelNodes.push({ obj, axis });
         }
 
+        if (obj.name === "RACEX_Door_FL") doorState.FL.pivot = obj;
+        if (obj.name === "RACEX_Door_FR") doorState.FR.pivot = obj;
+
         if (!obj.isMesh) return;
         const matName = (obj.material && obj.material.name) || "";
         const nodeName = obj.name || "";
+
+        if (nodeName.includes("InnerCard") && obj.material) {
+          obj.material.side = THREE.DoubleSide;
+        }
+
+        // Front door handles (left & right) -> click to smoothly open/close front doors
+        if (nodeName === "RACEX_DoorFL_Object_60" || nodeName === "RACEX_DoorFR_Object_60") {
+          const side = nodeName.includes("FL") ? "FL" : "FR";
+          doorState[side].handleObj = obj;
+          obj.userData.doorHandle = side;
+          exteriorRaycastTargets.push(obj);
+          return;
+        }
 
         // Cap anisotropy & disable slow transmission pass on ALL exterior glass/lenses
         if (obj.material) {
@@ -1277,12 +1241,17 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
         // Cast shadows only from main body & tires (skip intricate rim spokes for fast shadow pass)
         const isRimSpokes = /^(Object_146|Object_147|Object_151|Object_152|Object_156|Object_157|Object_161|Object_162)$/.test(nodeName);
-        obj.castShadow = !isRimSpokes && nodeName !== "Object_93";
+        obj.castShadow = !isRimSpokes && nodeName !== "Object_93" && !nodeName.includes("Object_93");
         obj.receiveShadow = true;
 
-        if (nodeName === "Object_93" || matName === "TEX.017") {
-          windowGlassMesh = obj;
-          registerHotspotMesh(obj, "car-windows");
+        if (nodeName === "Object_93" || nodeName.endsWith("_Object_93") || matName === "TEX.017") {
+          if (nodeName === "Object_93") windowGlassMesh = obj;
+          obj.renderOrder = 4;
+          if (obj.material) {
+            obj.material.depthWrite = false;
+            windowGlassMats.push(obj.material);
+          }
+          registerHotspotMesh(obj, "car-windows", "exterior");
           return;
         }
 
@@ -1293,17 +1262,8 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
           matName === "TEX.025"
         ) {
           headlightMeshes.push(obj);
-          registerHotspotMesh(obj, "led-headlights");
+          registerHotspotMesh(obj, "led-headlights", "exterior");
           return;
-        }
-
-        exteriorBodyMeshes.push(obj);
-        if (obj.material && !obj.material.userData._origBodySaved) {
-          obj.material = obj.material.clone();
-          obj.material.userData._origBodySaved = true;
-          obj.material.userData._origOpacity = obj.material.opacity ?? 1;
-          obj.material.userData._origTransparent = Boolean(obj.material.transparent);
-          obj.material.userData._origDepthWrite = obj.material.depthWrite !== false;
         }
       });
 
@@ -1311,8 +1271,23 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
       [-0.68, 0.68].forEach((hx) => {
         const hlHit = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.36), hlLensMat);
         hlHit.position.set(hx, 0.72, 2.20);
-        registerHotspotMesh(hlHit, "led-headlights");
-        carRoot.add(hlHit);
+        registerHotspotMesh(hlHit, "led-headlights", "exterior");
+        glbGroup.add(hlHit);
+      });
+
+      // Attach invisible generous hitboxes to both front door handles so clicking the handle spot is effortless
+      ["FL", "FR"].forEach((side) => {
+        const ds = doorState[side];
+        if (!ds.pivot || !ds.handleObj) return;
+        const hBox = new THREE.Box3().setFromObject(ds.handleObj);
+        const hCenterWorld = hBox.getCenter(new THREE.Vector3());
+        const localPos = ds.pivot.worldToLocal(hCenterWorld.clone());
+        ds.handleLocalAnchor = localPos.clone();
+        const hit = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.32), hlLensMat);
+        hit.position.copy(localPos);
+        hit.userData.doorHandle = side;
+        ds.pivot.add(hit);
+        exteriorRaycastTargets.push(hit);
       });
 
       glbGroup.add(model);
@@ -1323,64 +1298,54 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
       modelsLoading = true;
       if (errorEl) errorEl.hidden = true;
       if (loaderEl) loaderEl.hidden = false;
-      if (loaderText) loaderText.textContent = "Streaming exterior & cabin 3D models...";
-
-      const loader = new GLTFLoader();
-      let extPct = 0;
-      let cabPct = 0;
-      const syncProgress = () => {
-        const total = Math.min(100, Math.round(extPct * 0.85 + cabPct * 0.15));
-        if (loaderFill) loaderFill.style.transform = `scaleX(${total / 100})`;
-        if (loaderPct) loaderPct.textContent = total + "%";
-      };
+      if (loaderText) loaderText.textContent = "Streaming exterior 3D luxury vehicle...";
 
       const loadExterior = (url) =>
         new Promise((resolve, reject) => {
-          loader.load(
+          gltfLoader.load(
             url,
             resolve,
             (xhr) => {
               if (xhr.lengthComputable && xhr.total > 0) {
-                extPct = (xhr.loaded / xhr.total) * 100;
-                syncProgress();
+                const pct = Math.min(100, Math.round((xhr.loaded / xhr.total) * 100));
+                if (loaderFill) loaderFill.style.transform = `scaleX(${pct / 100})`;
+                if (loaderPct) loaderPct.textContent = pct + "%";
               }
             },
             reject
           );
         });
 
-      const loadCabin = new Promise((resolve, reject) => {
-        loader.load(
-          CABIN_URL,
-          resolve,
-          (xhr) => {
-            if (xhr.lengthComputable && xhr.total > 0) {
-              cabPct = (xhr.loaded / xhr.total) * 100;
-              syncProgress();
-            }
-          },
-          reject
-        );
-      });
-
-      Promise.all([
-        loadExterior(EXTERIOR_URL).catch(() => loadExterior(EXTERIOR_FALLBACK_URL)),
-        loadCabin
-      ])
-        .then(([extGltf, cabGltf]) => {
+      loadExterior(EXTERIOR_URL)
+        .then((extGltf) => {
           modelsLoaded = true;
           modelsLoading = false;
           processExteriorGLB(extGltf);
-          processCabinGLB(cabGltf);
           apply3DCustomisationUpdates();
-          // Render shadow map once after models mount
+          // Frame complete vehicle dynamically once bounding box is known
+          if (state.viewMode === "exterior") {
+            const framing = getExteriorFraming();
+            targetFov = framing.fov;
+            controls.maxDistance = framing.maxDistance;
+            if (!state.userInteracted && !state.selectedHotspotId) {
+              camera.fov = framing.fov;
+              camera.position.copy(framing.pos);
+              controls.target.copy(framing.target);
+              camera.updateProjectionMatrix();
+              controls.update();
+            }
+          }
           renderer.shadowMap.needsUpdate = true;
           if (loaderEl) loaderEl.hidden = true;
-          if (assetNoteText) {
+          if (assetNoteText && state.viewMode === "exterior") {
             assetNoteText.textContent =
-              "360° Drag · Scroll to Drive · Click any interior or exterior component (Dashboard, Seats, Speakers, Windows, Headlights)";
+              "360° Drag · Scroll to Drive · Click Headlights/Windows or Enter 3D Cabin Interior";
           }
           renderHotspotPins();
+          ensureCabinLoaded(() => {
+            syncCabinPlacement();
+            apply3DCustomisationUpdates();
+          }, true);
         })
         .catch((err) => {
           modelsLoading = false;
@@ -1388,53 +1353,80 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
           if (errorEl) {
             errorEl.hidden = false;
             if (errorMsgEl) {
-              errorMsgEl.textContent = "Failed to load 3D models (" + ((err && err.message) || "network error") + ").";
+              errorMsgEl.textContent = "Failed to load 3D vehicle model (" + ((err && err.message) || "network error") + ").";
             }
           }
         });
     }
 
-    if (retryBtn) retryBtn.addEventListener("click", loadModels);
+    function ensureCabinLoaded(onReady, silentBg) {
+      if (cabinLoaded) {
+        if (onReady) onReady();
+        return;
+      }
+      if (onReady) cabinReadyQueue.push(onReady);
+      if (!silentBg) {
+        if (errorEl) errorEl.hidden = true;
+        if (loaderEl) loaderEl.hidden = false;
+        if (loaderText) loaderText.textContent = "Streaming genuine 3D SUV cabin interior...";
+      }
+      if (cabinLoading) return;
+      cabinLoading = true;
+      if (!silentBg) {
+        if (loaderFill) loaderFill.style.transform = "scaleX(0.05)";
+        if (loaderPct) loaderPct.textContent = "5%";
+      }
 
-    // -------------------------------------------------------------------------
-    // 9. X-Ray Body Transition & Damped Camera Transitions
-    // -------------------------------------------------------------------------
-    function setXrayBody(enabled) {
-      state.xrayBody = Boolean(enabled);
-      if (btnXray) btnXray.classList.toggle("is-active", state.xrayBody);
-      interiorLight.intensity = state.xrayBody || state.viewMode === "interior" ? 1.25 : 0.0;
-
-      exteriorBodyMeshes.forEach((mesh) => {
-        const mat = mesh.material;
-        if (!mat || !mat.userData._origBodySaved) return;
-        const targetOpacity = state.xrayBody ? 0.13 : mat.userData._origOpacity;
-        if (window.gsap) {
-          if (state.xrayBody) {
-            mat.transparent = true;
-            mat.depthWrite = false;
+      gltfLoader.load(
+        CABIN_URL,
+        (cabGltf) => {
+          cabinLoaded = true;
+          cabinLoading = false;
+          processCabinGLB(cabGltf);
+          syncCabinPlacement();
+          apply3DCustomisationUpdates();
+          if (loaderEl) loaderEl.hidden = true;
+          while (cabinReadyQueue.length) {
+            const cb = cabinReadyQueue.shift();
+            if (cb) cb();
           }
-          window.gsap.to(mat, {
-            opacity: targetOpacity,
-            duration: reducedMotion ? 0 : 0.45,
-            ease: "power2.out",
-            onComplete: () => {
-              if (!state.xrayBody) {
-                mat.transparent = mat.userData._origTransparent;
-                mat.depthWrite = mat.userData._origDepthWrite;
+        },
+        (xhr) => {
+          if (!silentBg && xhr.lengthComputable && xhr.total > 0) {
+            const pct = Math.min(100, Math.round((xhr.loaded / xhr.total) * 100));
+            if (loaderFill) loaderFill.style.transform = `scaleX(${pct / 100})`;
+            if (loaderPct) loaderPct.textContent = pct + "%";
+          }
+        },
+        (err) => {
+          cabinLoading = false;
+          cabinReadyQueue.length = 0;
+          if (!silentBg) {
+            if (loaderEl) loaderEl.hidden = true;
+            if (errorEl) {
+              errorEl.hidden = false;
+              if (errorMsgEl) {
+                errorMsgEl.textContent = "Failed to load 3D cabin interior (" + ((err && err.message) || "network error") + ").";
               }
-              renderer.shadowMap.needsUpdate = true;
             }
-          });
-        } else {
-          mat.transparent = state.xrayBody ? true : mat.userData._origTransparent;
-          mat.depthWrite = state.xrayBody ? false : mat.userData._origDepthWrite;
-          mat.opacity = targetOpacity;
-          renderer.shadowMap.needsUpdate = true;
+          }
         }
-      });
-      apply3DCustomisationUpdates();
+      );
     }
 
+    if (retryBtn) {
+      retryBtn.addEventListener("click", () => {
+        if (state.viewMode === "interior" && !cabinLoaded) {
+          ensureCabinLoaded(() => setViewMode("interior", CABIN_VIEWS[state.interiorViewId] || CABIN_VIEWS.cockpit));
+        } else {
+          loadModels();
+        }
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. Damped Camera Transitions (Exterior 3D <-> Genuine 3D Cabin Interior)
+    // -------------------------------------------------------------------------
     function moveCameraTo(pos, target) {
       scrollCamState.active = false;
       if (reducedMotion) {
@@ -1449,7 +1441,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
       }
     }
 
-    let targetFov = 40;
+    let targetFov = initialFraming.fov;
 
     function setViewMode(mode, customCam) {
       state.viewMode = mode;
@@ -1457,34 +1449,69 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
       if (btnExterior) btnExterior.classList.toggle("is-active", !isInterior);
       if (btnInterior) btnInterior.classList.toggle("is-active", isInterior);
       if (cabinBarEl) cabinBarEl.hidden = !isInterior;
-
-      targetFov = isInterior ? 54 : 40;
-      controls.enableZoom = isInterior;
+      if (btnDrive) btnDrive.disabled = isInterior;
+      if (btnElevate) btnElevate.disabled = isInterior;
 
       if (isInterior) {
         state.autoOrbit = false;
-        setXrayBody(true);
-        controls.minDistance = 0.28;
-        controls.maxDistance = 1.65;
-        controls.maxPolarAngle = Math.PI * 0.65;
-        if (!customCam) {
-          moveCameraTo(CABIN_VIEWS.cockpit.camPos, CABIN_VIEWS.cockpit.camTarget);
-          containerEl.querySelectorAll(".sr3d-cv-btn").forEach((b) => {
-            b.classList.toggle("is-active", b.getAttribute("data-cabin-view") === "cockpit");
-          });
+        glbGroup.visible = false;
+        if (headlightBeamGroup) headlightBeamGroup.visible = false;
+        platformGroup.visible = false;
+        scene.environmentIntensity = 0.92;
+        syncCabinPlacement();
+
+        targetFov = 54;
+        controls.enableZoom = true;
+        controls.minDistance = 0.25;
+        controls.maxDistance = 1.55;
+        controls.maxPolarAngle = Math.PI * 0.72;
+        if (assetNoteText) {
+          assetNoteText.textContent =
+            "360° Cabin Orbit · Scroll/Pinch to Zoom inside 3D Cabin · Click any interior component to customise";
         }
+
+        const applyCabinCam = () => {
+          syncCabinPlacement();
+          const camView = customCam && customCam.camPos ? customCam : CABIN_VIEWS.cockpit;
+          if (!customCam) {
+            state.interiorViewId = "cockpit";
+            containerEl.querySelectorAll("[data-cabin-view]").forEach((b) => {
+              b.classList.toggle("is-active", b.getAttribute("data-cabin-view") === "cockpit");
+            });
+          }
+          moveCameraTo(camView.camPos, camView.camTarget);
+          syncHotspotHighlight();
+          renderHotspotPins();
+          updateProjectedPins(true);
+        };
+
+        ensureCabinLoaded(applyCabinCam);
       } else {
-        setXrayBody(false);
+        glbGroup.visible = true;
+        if (headlightBeamGroup) headlightBeamGroup.visible = true;
+        platformGroup.visible = true;
+        scene.environmentIntensity = 0.72;
+        syncCabinPlacement();
+
+        const framing = getExteriorFraming();
+        targetFov = framing.fov;
+        controls.enableZoom = false;
         controls.minDistance = 1.65;
-        controls.maxDistance = 9.0;
+        controls.maxDistance = framing.maxDistance;
         controls.maxPolarAngle = Math.PI * 0.49;
+        if (assetNoteText) {
+          assetNoteText.textContent =
+            "360° Drag · Click door handle to open · Click inside cabin to enter 3D CABIN INTERIOR";
+        }
+        renderHotspotPins();
         if (!customCam) {
           state.selectedHotspotId = null;
           syncHotspotHighlight();
           if (customPanel) customPanel.hidden = true;
           containerEl.querySelectorAll(".sr3d-hs-pill").forEach((pill) => pill.classList.remove("is-active"));
-          moveCameraTo(new THREE.Vector3(4.1, 1.75, 4.35), new THREE.Vector3(0, 0.72, 0));
+          moveCameraTo(framing.pos, framing.target);
         }
+        updateProjectedPins(true);
       }
     }
 
@@ -1530,20 +1557,46 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
       pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
       pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointerNDC, camera);
-      const hits = raycaster.intersectObjects(raycastTargets, false);
-      if (!hits.length) return null;
 
+      if (state.viewMode === "exterior") {
+        // 1. Priority: Door handles & LED headlights on exterior
+        const extHits = raycaster.intersectObjects(exteriorRaycastTargets, false);
+        for (const hit of extHits) {
+          if (hit.object.userData.doorHandle) {
+            return { type: "door", side: hit.object.userData.doorHandle };
+          }
+          if (hit.object.userData.hotspotId === "led-headlights") {
+            const hs = HOTSPOTS.find((h) => h.id === "led-headlights");
+            if (hs) return { type: "hotspot", hotspot: hs };
+          }
+        }
+        // 2. Clicking anywhere on the visible interior inside the car navigates straight to CABIN INTERIOR
+        if (exteriorInteriorTargets.length) {
+          const intHits = raycaster.intersectObjects(exteriorInteriorTargets, false);
+          if (intHits.length) {
+            return { type: "enter-cabin" };
+          }
+        }
+        // 3. Fallback: exterior glass window tint hotspot
+        for (const hit of extHits) {
+          if (hit.object.userData.hotspotId) {
+            const hs = HOTSPOTS.find((h) => h.id === hit.object.userData.hotspotId);
+            if (hs) return { type: "hotspot", hotspot: hs };
+          }
+        }
+        return null;
+      }
+
+      const hits = raycaster.intersectObjects(cabinRaycastTargets, false);
+      if (!hits.length) return null;
       for (const hit of hits) {
         const obj = hit.object;
         if (obj.userData.hotspotId) {
           const hs = HOTSPOTS.find((h) => h.id === obj.userData.hotspotId);
-          if (hs) {
-            if (state.viewMode === "interior" && hs.zone === "exterior" && hits.length > 1) continue;
-            return { type: "hotspot", hotspot: hs };
-          }
+          if (hs) return { type: "hotspot", hotspot: hs };
         }
-        if (obj.userData.cockpitSelect && state.viewMode === "interior") {
-          return { type: "cockpit", meshName: obj.name };
+        if (obj.userData.cockpitSelect) {
+          return { type: "cockpit", hotspotId: obj.userData.cockpitSelect };
         }
       }
       return null;
@@ -1562,12 +1615,19 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
       if (nextId !== state.hoveredHotspotId) {
         state.hoveredHotspotId = nextId;
         syncHotspotHighlight();
-        canvas.style.cursor = picked ? "pointer" : "grab";
       }
+      canvas.style.cursor = picked ? "pointer" : "grab";
 
       if (picked && hoverTip && hoverTitle) {
         const rect = canvasWrap.getBoundingClientRect();
-        hoverTitle.textContent = hs ? `${hs.num} · ${hs.name.toUpperCase()}` : "COCKPIT & DASHBOARD";
+        if (picked.type === "door") {
+          const isOpen = doorState[picked.side] && doorState[picked.side].open;
+          hoverTitle.textContent = isOpen ? "CLOSE FRONT DOOR" : "OPEN FRONT DOOR";
+        } else if (picked.type === "enter-cabin") {
+          hoverTitle.textContent = "ENTER 3D CABIN INTERIOR";
+        } else {
+          hoverTitle.textContent = hs ? `${hs.num} · ${hs.name.toUpperCase()}` : "COCKPIT & DASHBOARD";
+        }
         hoverTip.style.left = Math.min(rect.width - 210, Math.max(12, e.clientX - rect.left + 16)) + "px";
         hoverTip.style.top = Math.max(12, e.clientY - rect.top - 18) + "px";
         hoverTip.hidden = false;
@@ -1596,16 +1656,18 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
       pointerDownPos = null;
       if (dist > 6) return;
       const picked = pickHit(e.clientX, e.clientY);
-      if (picked && picked.type === "hotspot") {
+      if (picked && picked.type === "door") {
+        toggleDoor(picked.side);
+      } else if (picked && picked.type === "enter-cabin") {
+        setViewMode("interior", CABIN_VIEWS.cockpit);
+      } else if (picked && picked.type === "hotspot") {
         selectHotspot(picked.hotspot.id);
       } else if (picked && picked.type === "cockpit") {
-        setViewMode("interior", true);
-        moveCameraTo(DASHBOARD_FOCUS.camPos, DASHBOARD_FOCUS.camTarget);
-        selectHotspot("android-infotainment");
+        selectHotspot(picked.hotspotId || "android-infotainment");
       }
     });
 
-    // Projected 2D indicator pins with dirty-checking (zero idle DOM writes!)
+    // Projected 2D indicator pins bound to active 3D mode (Exterior or Cabin Interior)
     const pinButtons = new Map();
     const pinCache = new Map();
     function renderHotspotPins() {
@@ -1613,7 +1675,8 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
       pinsLayer.innerHTML = "";
       pinButtons.clear();
       pinCache.clear();
-      HOTSPOTS.forEach((hs) => {
+      const activeZone = state.viewMode === "interior" ? "interior" : "exterior";
+      HOTSPOTS.filter((hs) => hs.zone === activeZone).forEach((hs) => {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "sr3d-pin";
@@ -1627,6 +1690,26 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
         pinButtons.set(hs.id, btn);
         pinCache.set(hs.id, { x: -999, y: -999, op: "", sel: false });
       });
+
+      // Add live interactive gold spots on BOTH front door handles in Exterior mode
+      if (activeZone === "exterior") {
+        ["FL", "FR"].forEach((side) => {
+          const id = "door-handle-" + side;
+          const isOpen = Boolean(doorState[side] && doorState[side].open);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "sr3d-pin sr3d-pin-door" + (isOpen ? " is-selected" : "");
+          btn.setAttribute("aria-label", isOpen ? "Close front door" : "Open front door");
+          btn.innerHTML = `<span class="sr3d-pin-ring"></span><span class="sr3d-pin-dot"></span><span class="sr3d-pin-tag">${isOpen ? "CLOSE DOOR" : "OPEN DOOR"}</span>`;
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            toggleDoor(side);
+          });
+          pinsLayer.appendChild(btn);
+          pinButtons.set(id, btn);
+          pinCache.set(id, { x: -999, y: -999, op: "", sel: isOpen });
+        });
+      }
     }
     renderHotspotPins();
 
@@ -1654,7 +1737,8 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
       if (!force && sig === lastCamSig) return;
       lastCamSig = sig;
 
-      HOTSPOTS.forEach((hs) => {
+      const activeZone = state.viewMode === "interior" ? "interior" : "exterior";
+      HOTSPOTS.filter((hs) => hs.zone === activeZone).forEach((hs) => {
         const btn = pinButtons.get(hs.id);
         const cache = pinCache.get(hs.id);
         if (!btn || !cache) return;
@@ -1670,7 +1754,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
         }
         const x = Math.round((_projVec.x * 0.5 + 0.5) * w * 2) * 0.5;
         const y = Math.round((-_projVec.y * 0.5 + 0.5) * h * 2) * 0.5;
-        const op = state.viewMode === "interior" && hs.zone !== "interior" ? "0.18" : "1";
+        const op = "1";
         const sel = state.selectedHotspotId === hs.id;
 
         if (cache.x !== x || cache.y !== y) {
@@ -1688,6 +1772,48 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
           btn.classList.toggle("is-selected", sel);
         }
       });
+
+      // Keep door handle spots glued to the actual swinging handle meshes (and hide far-side door pin)
+      if (activeZone === "exterior") {
+        const _hWorld = new THREE.Vector3();
+        ["FL", "FR"].forEach((side) => {
+          const ds = doorState[side];
+          const btn = pinButtons.get("door-handle-" + side);
+          const cache = pinCache.get("door-handle-" + side);
+          if (!btn || !cache) return;
+          if (!ds.pivot || !ds.handleLocalAnchor) {
+            btn.style.opacity = "0";
+            btn.style.pointerEvents = "none";
+            return;
+          }
+          _hWorld.copy(ds.handleLocalAnchor);
+          ds.pivot.localToWorld(_hWorld);
+          // Hide far-side door handle spot cleanly when orbiting behind the car
+          const sideDot = camera.position.x * _hWorld.x;
+          const isFacing = ds.open || sideDot >= -0.35;
+          _projVec.copy(_hWorld).project(camera);
+          if (!isFacing || _projVec.z > 1 || _projVec.z < -1) {
+            if (cache.op !== "0") {
+              cache.op = "0";
+              btn.style.opacity = "0";
+              btn.style.pointerEvents = "none";
+            }
+            return;
+          }
+          const x = Math.round((_projVec.x * 0.5 + 0.5) * w * 2) * 0.5;
+          const y = Math.round((-_projVec.y * 0.5 + 0.5) * h * 2) * 0.5;
+          if (cache.x !== x || cache.y !== y) {
+            cache.x = x;
+            cache.y = y;
+            btn.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+          }
+          if (cache.op !== "1") {
+            cache.op = "1";
+            btn.style.opacity = "1";
+            btn.style.pointerEvents = "auto";
+          }
+        });
+      }
     }
 
     // -------------------------------------------------------------------------
@@ -1705,20 +1831,21 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
       state.selectedHotspotId = hs.id;
       state.userInteracted = true;
       state.autoOrbit = false;
-      syncHotspotHighlight();
-      updateProjectedPins(true);
 
       containerEl.querySelectorAll(".sr3d-hs-pill").forEach((pill) => {
         pill.classList.toggle("is-active", pill.getAttribute("data-hs-id") === hs.id);
       });
 
       if (hs.zone === "interior") {
-        setViewMode("interior", true);
-        moveCameraTo(hs.camPos, hs.camTarget);
+        setViewMode("interior", { camPos: hs.camPos, camTarget: hs.camTarget });
+      } else if (hs.id === "car-windows" && state.viewMode === "interior") {
+        setViewMode("interior", CABIN_VIEWS.cockpit);
       } else {
         setViewMode("exterior", true);
         moveCameraTo(hs.camPos, hs.camTarget);
       }
+      syncHotspotHighlight();
+      updateProjectedPins(true);
 
       if (summaryPanel) summaryPanel.hidden = true;
       renderCustomisationPanel(hs);
@@ -1753,7 +1880,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
       if (hs.customType === "seats") {
         customControlsHtml = `
           <div class="sr3d-opt-group">
-            <span class="sr3d-opt-label">SEAT COVER COLOUR (LIVE 3D)</span>
+            <span class="sr3d-opt-label">SEAT COVER COLOUR (LIVE 3D SEATS)</span>
             <div class="sr3d-swatch-row">
               ${SEAT_COLORS.map(
                 (c) => `
@@ -1763,6 +1890,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
                 </button>`
               ).join("")}
             </div>
+            <p class="sr3d-spec-note">${escapeHtml(seatColObj.photoNote || "")}</p>
           </div>
           <div class="sr3d-opt-group">
             <span class="sr3d-opt-label">MATERIAL</span>
@@ -1812,7 +1940,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
       } else if (hs.customType === "infotainment") {
         customControlsHtml = `
           <div class="sr3d-opt-group">
-            <span class="sr3d-opt-label">SCREEN SIZE (LIVE DASH PREVIEW)</span>
+            <span class="sr3d-opt-label">SCREEN SIZE FITMENT</span>
             <div class="sr3d-chip-row">
               ${hs.options.sizes
                 .map(
@@ -1823,7 +1951,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
             </div>
           </div>
           <div class="sr3d-opt-group">
-            <span class="sr3d-opt-label">DISPLAY PREVIEW MODE</span>
+            <span class="sr3d-opt-label">INTERFACE CAPABILITY</span>
             <div class="sr3d-chip-row">
               ${hs.options.uiModes
                 .map(
@@ -1837,7 +1965,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
       } else if (hs.customType === "cluster") {
         customControlsHtml = `
           <div class="sr3d-opt-group">
-            <span class="sr3d-opt-label">CLUSTER DISPLAY THEME (LIVE 3D PREVIEW)</span>
+            <span class="sr3d-opt-label">CLUSTER DISPLAY LAYOUT</span>
             <div class="sr3d-chip-row">
               ${hs.options.themes
                 .map(
@@ -1851,7 +1979,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
       } else if (hs.customType === "mirror") {
         customControlsHtml = `
           <div class="sr3d-opt-group">
-            <span class="sr3d-opt-label">MIRROR DISPLAY OPTION (LIVE 3D PREVIEW)</span>
+            <span class="sr3d-opt-label">MIRROR DISPLAY OPTION</span>
             <div class="sr3d-chip-row">
               ${hs.options.modes
                 .map(
@@ -1869,7 +1997,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
             <p class="sr3d-spec-note">${escapeHtml(hs.audioRole || "")}</p>
           </div>
           <div class="sr3d-opt-group">
-            <span class="sr3d-opt-label">TRIM FINISH (LIVE 3D POD)</span>
+            <span class="sr3d-opt-label">TRIM FINISH</span>
             <div class="sr3d-chip-row">
               ${hs.options.finishes
                 .map(
@@ -1965,12 +2093,26 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
           </div>`
           : "";
 
+      const seatHeroHtml =
+        hs.id === "seat-covers" && !leadImg
+          ? `
+            <div class="sr3d-swatch-hero" style="--swatch-hex:${escapeHtml(seatColObj.hex)}">
+              <div class="sr3d-swatch-sample">
+                <span class="sr3d-swatch-grain"></span>
+                <span class="sr3d-swatch-code">${escapeHtml(seatColObj.label.toUpperCase())}</span>
+              </div>
+              <p class="sr3d-swatch-caption">${escapeHtml(seatColObj.photoNote)}</p>
+            </div>`
+          : leadImg
+            ? `<div class="sr3d-prod-thumb"><img src="${escapeHtml(leadImg)}" alt="${escapeHtml(hs.name)}" /></div>`
+            : "";
+
       customPanelBody.innerHTML = `
         <div class="sr3d-asset-pill ${hs.assetSource === "GLB_MESH" ? "is-glb" : "is-kit"}">
-          ${hs.assetSource === "GLB_MESH" ? "GLB 3D MESH" : "3D CABIN GLB"} · ${escapeHtml(hs.assetNote)}
+          ${hs.assetSource === "GLB_MESH" ? "EXTERIOR 3D MESH" : "3D CABIN GLB"} · ${escapeHtml(hs.assetNote)}
         </div>
 
-        ${leadImg ? `<div class="sr3d-prod-thumb"><img src="${escapeHtml(leadImg)}" alt="${escapeHtml(hs.name)}" /></div>` : ""}
+        ${seatHeroHtml}
 
         <div class="sr3d-price-box">${priceBadge}</div>
 
@@ -2359,28 +2501,35 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
     const camResetBtn = document.getElementById("sr3d-btn-cam-reset");
     if (camResetBtn) {
       camResetBtn.addEventListener("click", () => {
-        const view = state.viewMode === "interior" ? CABIN_VIEWS.cockpit : { camPos: new THREE.Vector3(4.1, 1.75, 4.35), camTarget: new THREE.Vector3(0, 0.72, 0) };
-        moveCameraTo(view.camPos, view.camTarget);
+        if (state.viewMode === "interior") {
+          setViewMode("interior", CABIN_VIEWS.cockpit);
+        } else {
+          const framing = getExteriorFraming();
+          targetFov = framing.fov;
+          controls.maxDistance = framing.maxDistance;
+          moveCameraTo(framing.pos, framing.target);
+        }
       });
     }
-    if (btnInterior) btnInterior.addEventListener("click", () => setViewMode("interior"));
+    if (btnInterior) btnInterior.addEventListener("click", () => setViewMode("interior", CABIN_VIEWS[state.interiorViewId] || CABIN_VIEWS.cockpit));
     if (returnExtBtn) returnExtBtn.addEventListener("click", () => setViewMode("exterior"));
-    if (btnXray) btnXray.addEventListener("click", () => setXrayBody(!state.xrayBody));
     if (btnDrive) {
       btnDrive.addEventListener("click", () => {
+        if (state.viewMode !== "exterior") return;
         state.driving = !state.driving;
         btnDrive.classList.toggle("is-active", state.driving);
       });
     }
 
-    const elevations = [1.05, 1.85, 2.95, 0.72];
+    const cabinElevations = [0.96, 1.18, 1.36, 0.84];
     let elevIdx = 1;
     const _tmpDir = new THREE.Vector3();
     if (btnElevate) {
       btnElevate.addEventListener("click", () => {
-        elevIdx = (elevIdx + 1) % elevations.length;
+        const activeElevations = state.viewMode === "interior" ? cabinElevations : getExteriorFraming().elevations;
+        elevIdx = (elevIdx + 1) % activeElevations.length;
         _tmpDir.copy(camera.position);
-        _tmpDir.y = elevations[elevIdx];
+        _tmpDir.y = activeElevations[elevIdx];
         moveCameraTo(_tmpDir, controls.target);
       });
     }
@@ -2438,9 +2587,9 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
         const key = btn.getAttribute("data-cabin-view");
         const view = CABIN_VIEWS[key];
         if (!view) return;
+        state.interiorViewId = key;
         containerEl.querySelectorAll("[data-cabin-view]").forEach((b) => b.classList.toggle("is-active", b === btn));
-        setViewMode("interior", true);
-        moveCameraTo(view.camPos, view.camTarget);
+        setViewMode("interior", view);
       });
     });
 
@@ -2466,11 +2615,16 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
           scrollWheelVelocity = delta * 36;
 
           if (self.isActive && !state.userInteracted && state.viewMode === "exterior" && !state.selectedHotspotId) {
+            const framing = getExteriorFraming();
             const angle = Math.PI * 0.24 + p * Math.PI * 1.45;
-            const radius = 5.65 - Math.sin(p * Math.PI) * 0.9;
-            const elev = 1.65 + Math.sin(p * Math.PI * 1.5) * 0.55;
+            const radius = framing.isNarrow
+              ? framing.distance
+              : 5.65 - Math.sin(p * Math.PI) * 0.9;
+            const elev = framing.isNarrow
+              ? framing.pos.y + Math.sin(p * Math.PI * 1.5) * 0.45
+              : 1.65 + Math.sin(p * Math.PI * 1.5) * 0.55;
             scrollCamState.pos.set(Math.sin(angle) * radius, elev, Math.cos(angle) * radius);
-            scrollCamState.target.set(0, 0.72, 0);
+            scrollCamState.target.copy(framing.target);
             scrollCamState.active = true;
           } else {
             scrollCamState.active = false;
@@ -2527,6 +2681,18 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
       const h = canvasWrap.clientHeight || window.innerHeight;
       if (w < 10 || h < 10) return;
       camera.aspect = w / h;
+      if (state.viewMode === "exterior") {
+        const framing = getExteriorFraming();
+        targetFov = framing.fov;
+        camera.fov = framing.fov;
+        controls.maxDistance = framing.maxDistance;
+        if (!state.selectedHotspotId && !state.userInteracted) {
+          camera.position.copy(framing.pos);
+          controls.target.copy(framing.target);
+          camAnim.active = false;
+          controls.update();
+        }
+      }
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
       updateProjectedPins(true);
@@ -2534,6 +2700,8 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
     syncSize();
     const resizeObs = new ResizeObserver(syncSize);
     resizeObs.observe(canvasWrap);
+    const onOrientationChange = () => window.setTimeout(syncSize, 120);
+    window.addEventListener("orientationchange", onOrientationChange);
 
     // Adaptive quality monitor (steps down DPR if consecutive frames exceed 28ms)
     let slowFrames = 0;
@@ -2597,6 +2765,24 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
         }
       }
 
+      // Smooth damped front door hinge animation
+      let doorMoving = false;
+      const doorAlpha = 1 - Math.exp(-7.5 * dt);
+      ["FL", "FR"].forEach((side) => {
+        const ds = doorState[side];
+        if (!ds.pivot) return;
+        const diff = ds.target - ds.current;
+        if (Math.abs(diff) > 0.002) {
+          ds.current += diff * doorAlpha;
+          ds.pivot.rotation.y = ds.current;
+          doorMoving = true;
+        } else if (ds.current !== ds.target) {
+          ds.current = ds.target;
+          ds.pivot.rotation.y = ds.current;
+          doorMoving = true;
+        }
+      });
+
       controls.update();
 
       // Smooth interior/exterior FOV transition
@@ -2605,17 +2791,17 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
         camera.updateProjectionMatrix();
       }
 
-      // Prevent interior camera from clipping through door cards, roof, windshield or rear bulkhead
+      // Prevent 3D cabin camera from clipping outside door cards, roof, floor or windshield
       if (state.viewMode === "interior") {
-        camera.position.x = Math.max(-0.58, Math.min(0.58, camera.position.x));
-        camera.position.y = Math.max(0.58, Math.min(1.17, camera.position.y));
-        camera.position.z = Math.max(-1.02, Math.min(0.52, camera.position.z));
-        controls.target.x = Math.max(-0.65, Math.min(0.65, controls.target.x));
-        controls.target.y = Math.max(0.35, Math.min(1.15, controls.target.y));
-        controls.target.z = Math.max(-1.15, Math.min(0.65, controls.target.z));
+        camera.position.x = Math.max(-0.65, Math.min(0.65, camera.position.x));
+        camera.position.y = Math.max(0.62, Math.min(1.42, camera.position.y));
+        camera.position.z = Math.max(-1.25, Math.min(0.45, camera.position.z));
+        controls.target.x = Math.max(-0.75, Math.min(0.75, controls.target.x));
+        controls.target.y = Math.max(0.42, Math.min(1.40, controls.target.y));
+        controls.target.z = Math.max(-1.50, Math.min(0.85, controls.target.z));
       }
 
-      updateProjectedPins(false);
+      updateProjectedPins(doorMoving);
       renderer.render(scene, camera);
     }
 
@@ -2625,6 +2811,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
       stopLoop();
       visObs.disconnect();
       resizeObs.disconnect();
+      window.removeEventListener("orientationchange", onOrientationChange);
       window.removeEventListener("racex:products-ready", onProductsReady);
       if (scrollTriggerInst) scrollTriggerInst.kill();
       controls.dispose();
@@ -2642,9 +2829,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
         }
       });
 
-      if (cabinRefs.infoScreenTex) cabinRefs.infoScreenTex.tex.dispose();
-      if (cabinRefs.clusterTex) cabinRefs.clusterTex.tex.dispose();
-      if (cabinRefs.mirrorTex) cabinRefs.mirrorTex.tex.dispose();
+      dracoLoader.dispose();
       pmrem.dispose();
       envTex.dispose();
       renderer.dispose();
